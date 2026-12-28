@@ -69,7 +69,7 @@ public class BrickballMatch implements ForwardingAudience {
     private Lobby returningLobby = null;
     private MatchSettings settings = MatchSettings.cloneDefault();
     private TimerUpdateHelper timeHelper = new TimerUpdateHelper(this);
-    private HashSet<MatchRespawnTask> respawnTasks = new HashSet<>();
+    private final HashSet<MatchRespawnTask> respawnTasks = new HashSet<>();
 
     private final Map<Player, Counter> kills = new HashMap<>(), deaths = new HashMap<>(), scores = new HashMap<>();
 
@@ -151,10 +151,10 @@ public class BrickballMatch implements ForwardingAudience {
     }
 
     public void startRound() {
-        startRound(true);
+        startRound(true, BrickStart.NEUTRAL);
     }
 
-    public void startRound(boolean refillArrows) {
+    public void startRound(boolean refillArrows, BrickStart start) {
         arena.closeDoors();
         shotClockMax = settings.getInt(MatchSettings.Setting.SHOT_CLOCK);
         shotClockBar.setVisible(false);
@@ -214,7 +214,7 @@ public class BrickballMatch implements ForwardingAudience {
                 Bukkit.getScheduler().runTaskLater(Brickball.getInstance(), () -> player.setGameMode(GameMode.ADVENTURE), 1);
             }
         removeGroundEntities();
-        spawnBrick();
+        spawnBrick(start);
         // Start countdown
         for (int i = 3; i > 0; i--) {
             final int j = i;
@@ -251,9 +251,10 @@ public class BrickballMatch implements ForwardingAudience {
                     scoreTitle(player);
                     stopShotClock();
                     reportScore(player);
-                    if (matchScoreObjective.getScore(teamNames[i]).getScore() < settings.getInt(MatchSettings.Setting.POINTS_TO_WIN))
-                        startRound();
-                    else {
+                    if (matchScoreObjective.getScore(teamNames[i]).getScore() < settings.getInt(MatchSettings.Setting.POINTS_TO_WIN)) {
+                        // if sports mode is enabled, give it to the other team
+                        startRound(true, settings.getBoolean(MatchSettings.Setting.SPORTS_MODE) ? BrickStart.values()[i+1 % 2] : BrickStart.NEUTRAL);
+                    } else {
                         endMatch();
                     }
                 }
@@ -279,19 +280,25 @@ public class BrickballMatch implements ForwardingAudience {
         respawnTasks.add(task);
     }
 
-    void respawnPlayer(Player player) {
+    public void spawnBrick(BrickStart start) {
+        Player recievingPlayer = null;
+        switch (start) {
+            case TEAM_1 -> recievingPlayer = teams[0].getEntries().isEmpty() ? null : Bukkit.getPlayer((String) teams[0].getEntries().toArray()[0]);
+            case TEAM_2 -> recievingPlayer = teams[1].getEntries().isEmpty() ? null : Bukkit.getPlayer((String) teams[1].getEntries().toArray()[0]);
+        }
+        if (recievingPlayer == null) {
+            Location brickSpawn = arena.getBrickSpawn();
+            Item brick = (Item) brickSpawn.getWorld().spawnEntity(brickSpawn, EntityType.ITEM);
+            brick.setItemStack(new ItemStack(Material.BRICK, 1));
+            // STAY THERE
+            brick.setVelocity(new Vector(0, 0, 0));
+            if(brickSpawn.getBlock().getRelative(BlockFace.DOWN).getType().isAir()) // Make sure the brick cannot fall
+                brickSpawn.getBlock().getRelative(BlockFace.DOWN).setType(Material.STONE);
+            brick.setGlowing(true);
+        } else {
+            recievingPlayer.getInventory().addItem(new ItemStack(Material.BRICK, 1));
+        }
 
-    }
-
-    public void spawnBrick() {
-        Location brickSpawn = arena.getBrickSpawn();
-        Item brick = (Item) brickSpawn.getWorld().spawnEntity(brickSpawn, EntityType.ITEM);
-        brick.setItemStack(new ItemStack(Material.BRICK, 1));
-        // STAY THERE
-        brick.setVelocity(new Vector(0, 0, 0));
-        if(brickSpawn.getBlock().getRelative(BlockFace.DOWN).getType().isAir()) // Make sure the brick cannot fall
-            brickSpawn.getBlock().getRelative(BlockFace.DOWN).setType(Material.STONE);
-        brick.setGlowing(true);
     }
 
     boolean joinMatch(Player player) {
@@ -321,7 +328,7 @@ public class BrickballMatch implements ForwardingAudience {
         // Don't take the brick with you when leaving
         player.closeInventory();
         if (player.getInventory().contains(Material.BRICK) || player.getInventory().getItemInOffHand().getType().equals(Material.BRICK))
-            spawnBrick();
+            spawnBrick(BrickStart.NEUTRAL);
         cleanupPlayer(player);
         sendMessage(Component.text("[Brickball] ").append(player.displayName()).append(Component.text(" left the match.")));
         return false;
@@ -626,13 +633,9 @@ public class BrickballMatch implements ForwardingAudience {
         Location savedRespawnLocation = losingPlayer.getRespawnLocation();
         // Reset the round
         stopShotClock();
-        startRound(false); //don't refill arrows on turnovers
+        startRound(false, BrickStart.values()[reboundTeam]); //don't refill arrows on turnovers
         losingPlayer.setRespawnLocation(savedRespawnLocation, true);
         losingPlayer.teleport(savedRespawnLocation);
-        // Override brick spawn
-        removeGroundEntities();
-        Item brick = (Item) arena.getSpawnLocation(reboundTeam).getWorld().spawnEntity(arena.getSpawnLocation(reboundTeam), EntityType.ITEM);
-        brick.setItemStack(new ItemStack(Material.BRICK, 1));
     }
 
     @Override
@@ -691,5 +694,11 @@ public class BrickballMatch implements ForwardingAudience {
 
     public void setReturningLobby(@Nullable Lobby lobby) {
         returningLobby = lobby;
+    }
+
+    public enum BrickStart {
+        TEAM_1,
+        TEAM_2,
+        NEUTRAL
     }
 }

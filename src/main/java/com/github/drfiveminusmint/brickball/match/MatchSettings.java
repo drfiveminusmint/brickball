@@ -3,6 +3,7 @@ package com.github.drfiveminusmint.brickball.match;
 import com.github.drfiveminusmint.brickball.Brickball;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
+import org.checkerframework.checker.units.qual.N;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,6 +41,7 @@ public class MatchSettings {
         properties.put(Setting.DEATH_TURNOVERS, section.getBoolean("deathTurnovers", (Boolean) DEFAULT.properties.getOrDefault(Setting.DEATH_TURNOVERS, false)));
         properties.put(Setting.NATURAL_REGENERATION, section.getBoolean("naturalRegeneration", (Boolean) DEFAULT.properties.getOrDefault(Setting.NATURAL_REGENERATION, true)));
         properties.put(Setting.RESPAWNING, section.getBoolean("respawning", (Boolean) DEFAULT.properties.getOrDefault(Setting.RESPAWNING, true)));
+        properties.put(Setting.SPORTS_MODE, section.getBoolean("sportsMode", (Boolean) DEFAULT.properties.getOrDefault(Setting.SPORTS_MODE, false)));
     }
 
     public static void loadDefault(ConfigurationSection map) {
@@ -81,9 +83,10 @@ public class MatchSettings {
         public static final NamespacedKey TIMER = new NamespacedKey(Brickball.getPlugin(Brickball.class), "timer");
         public static final NamespacedKey SATURATION = new NamespacedKey(Brickball.getPlugin(Brickball.class), "saturation");
         public static final NamespacedKey SHOT_CLOCK = new NamespacedKey(Brickball.getPlugin(Brickball.class), "shotClock");
+        public static final NamespacedKey SPORTS_MODE = new NamespacedKey(Brickball.getPlugin(Brickball.class), "sportsMode");
         public static final NamespacedKey STEAKS = new NamespacedKey(Brickball.getPlugin(Brickball.class), "steaks");
 
-        public static final Set<NamespacedKey> keys = Set.of(ARROWS, BRICK_FUMBLING, DEATH_TURNOVERS, NATURAL_REGENERATION, POINTS_TO_WIN, RESPAWN_DELAY, RESPAWNING, SATURATION, SHOT_CLOCK, STEAKS, TIMER);
+        public static final Set<NamespacedKey> keys = Set.of(ARROWS, BRICK_FUMBLING, DEATH_TURNOVERS, NATURAL_REGENERATION, POINTS_TO_WIN, RESPAWN_DELAY, RESPAWNING, SATURATION, SHOT_CLOCK, SPORTS_MODE, STEAKS, TIMER);
         @Nullable public static NamespacedKey getKey(@NotNull String string) {
             for (NamespacedKey key : keys)
                 if (key.getKey().equalsIgnoreCase(string)) return key;

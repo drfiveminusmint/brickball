@@ -73,7 +73,7 @@ public class PlayerListener implements Listener {
             player.getInventory().remove(Material.BRICK);
             if (player.getInventory().getItemInOffHand().getType().equals(Material.BRICK))
                 player.getInventory().setItemInOffHand(null);
-            playerMatch.spawnBrick();
+            playerMatch.spawnBrick(BrickballMatch.BrickStart.NEUTRAL);
             playerMatch.stopShotClock();
         } else if (playerMatch.getSettings().getBoolean(MatchSettings.Setting.DEATH_TURNOVERS) && player.getInventory().contains(Material.BRICK) || player.getInventory().getItemInOffHand().getType().equals(Material.BRICK)) {
             // Start a turnover if death turnovers is enabled
