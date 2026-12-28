@@ -27,12 +27,14 @@ import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
@@ -89,7 +91,7 @@ public class BrickballMatch implements ForwardingAudience {
         matchScoreObjective = scoreboard.registerNewObjective("match score", Criteria.DUMMY, Component.text("Points"));
         for (int i = 0; i <= 1; i++) {
             teams[i] = scoreboard.registerNewTeam(teamNames[i]);
-            teams[i].color(teamColors[i].textColor);
+            teams[i].color(teamColors[i].textColor());
             teams[i].addEntry(teamNames[i]);
             teams[i].setAllowFriendlyFire(false);
             matchScoreObjective.getScore(teamNames[i]).setScore(0);
@@ -355,8 +357,8 @@ public class BrickballMatch implements ForwardingAudience {
     public boolean setTeamColor(BrickballColor color, int teamID) {
         if (teamID >= teamColors.length)
             return false;
-        teams[teamID].color(color.textColor);
-        teams[teamID].prefix(Component.text("", color.textColor));
+        teams[teamID].color(color.textColor());
+        teams[teamID].prefix(Component.text("", color.textColor()));
         teamColors[teamID] = color;
         arena.setTeamColor(color, teamID);
         return true;
@@ -364,7 +366,7 @@ public class BrickballMatch implements ForwardingAudience {
 
     public boolean setTeamName(String newName, int teamID) {
         // actually renaming the team is a pain, so we do this instead
-        teams[teamID].displayName(Component.text(newName, teamColors[teamID].textColor));
+        teams[teamID].displayName(Component.text(newName, teamColors[teamID].textColor()));
         matchScoreObjective.getScore(teamNames[teamID]).customName(Component.text(newName));
         return true;
     }
@@ -476,10 +478,12 @@ public class BrickballMatch implements ForwardingAudience {
         inventory.setLeggings(new ItemStack(Material.LEATHER_LEGGINGS));
         inventory.setBoots(new ItemStack(Material.LEATHER_BOOTS));
         LeatherArmorMeta meta = (LeatherArmorMeta) inventory.getBoots().getItemMeta();
-        meta.setColor(teamColors[team].bukkitColor);
+        meta.setColor(teamColors[team].bukkitColor());
         meta.setUnbreakable(true);
+        ((ArmorMeta) meta).setTrim(teamColors[0].trim());
         for (ItemStack armorPiece : inventory.getArmorContents()) {
             armorPiece.setItemMeta(meta);
+            armorPiece.addEnchantment(Enchantment.BINDING_CURSE, 1);
         }
         // setup weapons
         ItemStack sword = new ItemStack(Material.IRON_SWORD);
@@ -522,17 +526,17 @@ public class BrickballMatch implements ForwardingAudience {
         for (Audience audience : viewers) {
             audience.sendMessage(Component.text("Kills:").color(NamedTextColor.GOLD));
             for (Player player : kills.keySet())
-                audience.sendMessage(player.displayName().color(teamColors[(scoreboard.getPlayerTeam(player) != null && scoreboard.getPlayerTeam(player).equals(teams[0])) ? 0 : 1].textColor)
+                audience.sendMessage(player.displayName().color(teamColors[(scoreboard.getPlayerTeam(player) != null && scoreboard.getPlayerTeam(player).equals(teams[0])) ? 0 : 1].textColor())
                         .append(Component.text(": ").color(NamedTextColor.WHITE))
                         .append(Component.text(kills.get(player).value()).color(NamedTextColor.WHITE)));
             audience.sendMessage(Component.text("Deaths:").color(NamedTextColor.GOLD));
             for (Player player : deaths.keySet())
-                audience.sendMessage(player.displayName().color(teamColors[(scoreboard.getPlayerTeam(player) != null && scoreboard.getPlayerTeam(player).equals(teams[0])) ? 0 : 1].textColor)
+                audience.sendMessage(player.displayName().color(teamColors[(scoreboard.getPlayerTeam(player) != null && scoreboard.getPlayerTeam(player).equals(teams[0])) ? 0 : 1].textColor())
                         .append(Component.text(": ").color(NamedTextColor.WHITE))
                         .append(Component.text(deaths.get(player).value())).color(NamedTextColor.WHITE));
             audience.sendMessage(Component.text("Points Scored:").color(NamedTextColor.GOLD));
             for (Player player : scores.keySet())
-                audience.sendMessage(player.displayName().color(teamColors[(scoreboard.getPlayerTeam(player) != null && scoreboard.getPlayerTeam(player).equals(teams[0])) ? 0 : 1].textColor)
+                audience.sendMessage(player.displayName().color(teamColors[(scoreboard.getPlayerTeam(player) != null && scoreboard.getPlayerTeam(player).equals(teams[0])) ? 0 : 1].textColor())
                         .append(Component.text(": ").color(NamedTextColor.WHITE))
                         .append(Component.text(scores.get(player).value()).color(NamedTextColor.WHITE)));
         }
@@ -624,9 +628,9 @@ public class BrickballMatch implements ForwardingAudience {
         // Notify players
         playSound(Sound.sound(Key.key("entity.warden.death"), Sound.Source.BLOCK, 10f, 1F));
         sendMessage(Component.text("[Brickball] ").color(NamedTextColor.DARK_RED)
-                .append(Component.text(teamNames[1-reboundTeam]).color(teamColors[1-reboundTeam].textColor))
+                .append(Component.text(teamNames[1-reboundTeam]).color(teamColors[1 - reboundTeam].textColor()))
                 .append(Component.text(" has displeased the BRICK. It transfers itself to ").color(NamedTextColor.DARK_RED))
-                .append(Component.text(teamNames[reboundTeam]).color(teamColors[reboundTeam].textColor))
+                .append(Component.text(teamNames[reboundTeam]).color(teamColors[reboundTeam].textColor()))
                 .append(Component.text("...").color(NamedTextColor.DARK_RED))
         );
         // ensure the player's respawn location isn't accidentally reset

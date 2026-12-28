@@ -19,7 +19,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
@@ -84,19 +83,31 @@ public class SettingsMenu {
 
         // add selector buttons for team colors
         for (int team = 0; team < 2; team++) {
-            final ItemStack[] itemStacks = new ItemStack[BrickballColor.values().length];
+            // these assume that most colors will be valid for selecting, if not we may need to rethink
+            ArrayList<BrickballColor> validColors = new ArrayList<>(BrickballColor.allColors().size());
+            ArrayList<ItemStack> itemStacks = new ArrayList<>(BrickballColor.allColors().size());
             // starting state for the button, should correspond to the current team color
             int state = 0;
-            for (int i = 0; i < itemStacks.length; i++ ) {
-                itemStacks[i] = new ItemStackBuilder(BrickballColor.values()[i].displayMaterial, 1)
-                        .name(Component.text(String.format("Team %d Color", team+1), BrickballColor.values()[i].textColor).decoration(TextDecoration.ITALIC, false))
-                        .itemStack();
-                if (lobby.getTeamColor(team) == BrickballColor.values()[i])
-                    state = i;
+            // this has to be the shittiest code in the entire plugin
+            // but I didn't know we'd be needing colors to have permissions when building it
+            // so this ugly hack fix will have to do
+            int numColors = 0;
+            for (BrickballColor color : BrickballColor.allColors()) {
+                if (color.permission() != null && !linkedLobby.getHost().hasPermission(color.permission())) continue;
+                numColors++;
+                validColors.add(color);
+                itemStacks.add(new ItemStackBuilder(color.displayMaterial(), 1)
+                        .name(Component.text(String.format("Team %d Color", team+1), color.textColor()).decoration(TextDecoration.ITALIC, false))
+                        .addLore(Component.text(color.names()[0].toUpperCase()).decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE))
+                        .itemStack());
+                if (lobby.getTeamColor(team) == color)
+                    state = numColors;
             }
-            SelectorButton button = new SelectorButton(itemStacks);
+            final ItemStack[] finalItems = new ItemStack[numColors];
+            final BrickballColor[] finalColors = new BrickballColor[numColors];
+            SelectorButton button = new SelectorButton(itemStacks.toArray(finalItems));
             int finalTeam = team;
-            button.setOnEntry(((player, o) -> lobby.setTeamColor(BrickballColor.values()[(int) o], finalTeam)));
+            button.setOnEntry(((player, o) -> lobby.setTeamColor(validColors.toArray(finalColors)[(int) o], finalTeam)));
             button.setState(state);
             mainPage.setElement(17+9*team, button);
         }

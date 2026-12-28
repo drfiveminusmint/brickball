@@ -113,7 +113,7 @@ public class BrickballArena {
                     .with(SideEffect.NEIGHBORS, SideEffect.State.ON));
             for (int i = 0; i < doors.length; i++) {
                 openSession.setBlocks(WorldEditRegionConverter.convertToRegion(doors[i]),
-                        teamColors[i].paneType);
+                        teamColors[i].paneType());
             }
         } catch (WorldEditException ex) {
             Brickball.getInstance().getLogger().log(Level.SEVERE, "WorldEdit encountered a problem closing the doors for an arena (is it up to date?)", ex);
@@ -165,7 +165,7 @@ public class BrickballArena {
         BlockVector3 highCorner = doors[i].getMaximumPoint().add(1,1,1);
         try (EditSession dyeSession = WorldEdit.getInstance().newEditSession(gameWorld);){
             dyeSession.setSideEffectApplier(SideEffectSet.none().with(SideEffect.NEIGHBORS, SideEffect.State.ON));
-            dyeSession.replaceBlocks(new CuboidRegion(lowCorner,highCorner), WGUtils.GLASS_ALL, teamColor.glassType);
+            dyeSession.replaceBlocks(new CuboidRegion(lowCorner,highCorner), WGUtils.GLASS_ALL, teamColor.frameType());
         } catch (WorldEditException ex) {
             Brickball.getInstance().getLogger().log(Level.SEVERE, "WorldEdit encountered a problem setting the team colors for an arena (is it up to date?)");
         }

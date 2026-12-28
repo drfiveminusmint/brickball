@@ -28,7 +28,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
-import java.util.logging.Level;
 
 public class Lobby implements ForwardingAudience {
     private final HashMap<Player, Boolean> readyPlayers = new HashMap<>();
@@ -62,9 +61,9 @@ public class Lobby implements ForwardingAudience {
         cosmeticObjective.setAutoUpdateDisplay(true);
         for (int i = 0; i < lobbyTeams.length; i++) {
             lobbyTeams[i] = lobbyScoreboard.registerNewTeam(teamNames[i]);
-            lobbyTeams[i].color(teamColors[i].textColor);
-            lobbyTeams[i].displayName(Component.text(teamNames[i], teamColors[i].textColor));
-            lobbyTeams[i].prefix(Component.text("", teamColors[i].textColor));
+            lobbyTeams[i].color(teamColors[i].textColor());
+            lobbyTeams[i].displayName(Component.text(teamNames[i], teamColors[i].textColor()));
+            lobbyTeams[i].prefix(Component.text("", teamColors[i].textColor()));
             lobbyTeams[i].setAllowFriendlyFire(false);
         }
         cosmeticObjective.getScore("Players").setScore(0);
@@ -102,8 +101,8 @@ public class Lobby implements ForwardingAudience {
             player.setScoreboard(lobbyScoreboard);
         sendMessage(Component.text("[Brickball] ").append(player.displayName()).append(Component.text(" joined the lobby.")));
         //player.sendMessage(Component.text("Current map: ", NamedTextColor.GOLD).append(Component.text(nextMap.getID(), NamedTextColor.AQUA)));
-        player.sendMessage(Component.text("[Join Team 1]", teamColors[0].textColor).clickEvent(ClickEvent.runCommand("/brickball jointeam 1")));
-        player.sendMessage(Component.text("[Join Team 2]", teamColors[1].textColor).clickEvent(ClickEvent.runCommand("/brickball jointeam 2")));
+        player.sendMessage(Component.text("[Join Team 1]", teamColors[0].textColor()).clickEvent(ClickEvent.runCommand("/brickball jointeam 1")));
+        player.sendMessage(Component.text("[Join Team 2]", teamColors[1].textColor()).clickEvent(ClickEvent.runCommand("/brickball jointeam 2")));
         player.sendMessage(Component.text("[Ready]", NamedTextColor.AQUA).clickEvent(ClickEvent.runCommand("/brickball ready")));
         return joinTeam(player, startingTeamID);
     }
@@ -325,8 +324,8 @@ public class Lobby implements ForwardingAudience {
     public boolean setTeamColor(BrickballColor color, int teamID) {
         if (teamID < 0 || teamID > 2) return false;
         teamColors[teamID] = color;
-        lobbyTeams[teamID].color(color.textColor);
-        lobbyTeams[teamID].prefix(Component.text("", teamColors[teamID].textColor));
+        lobbyTeams[teamID].color(color.textColor());
+        lobbyTeams[teamID].prefix(Component.text("", teamColors[teamID].textColor()));
         if (activeMatch != null)
             activeMatch.setTeamColor(color, teamID);
         return true;
@@ -338,7 +337,7 @@ public class Lobby implements ForwardingAudience {
             if (newName.equals(component.content()))
                 return false;
         }
-        lobbyTeams[teamID].displayName(Component.text(newName, teamColors[teamID].textColor));
+        lobbyTeams[teamID].displayName(Component.text(newName, teamColors[teamID].textColor()));
         teamNames[teamID] = newName;
         if (activeMatch != null)
             return activeMatch.setTeamName(newName, teamID);

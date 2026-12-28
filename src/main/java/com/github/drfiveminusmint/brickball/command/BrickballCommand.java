@@ -300,7 +300,12 @@ public class BrickballCommand implements TabExecutor {
         }
         BrickballColor color = BrickballColor.getNamedColor(args[2].replaceAll("_", ""));
         if (color == null) {
-            player.sendMessage("Error: Cannot find color " + args[2]);
+            player.sendMessage(Component.text("Error: Cannot find color " + args[2], NamedTextColor.RED));
+            return true;
+        }
+
+        if (color.permission() != null && !player.hasPermission(color.permission())) {
+            player.sendMessage(Component.text("You don't have permission to use this color.", NamedTextColor.RED));
             return true;
         }
         // the internal array is zero-indexed but that confuses users, so we have to convert
@@ -338,7 +343,7 @@ public class BrickballCommand implements TabExecutor {
         // setting the lobby's team colors also propagates these changes down
         if (lobby.setTeamName(args[2], team-1))
             player.sendMessage(Component.text("Team name set to ")
-                    .append(Component.text(args[2], lobby.getTeamColor(team-1).textColor)));
+                    .append(Component.text(args[2], lobby.getTeamColor(team - 1).textColor())));
         else
             player.sendMessage(Component.text("Teams cannot have duplicate names!", NamedTextColor.RED));
         return true;
@@ -645,7 +650,12 @@ public class BrickballCommand implements TabExecutor {
         if (args[0].equalsIgnoreCase("jointeam")) return List.of("1", "2", "3");
         if (args[0].equalsIgnoreCase("teamColor")) {
             if (args.length == 2) return List.of("1", "2");
-            return List.of("black", "blue", "cyan", "gray", "green", "lightblue","lightgray", "lime", "magenta", "orange", "pink", "purple", "red", "white", "yellow");
+            List<String> result = new ArrayList<>();
+            for (BrickballColor color : BrickballColor.allColors()) {
+                if (color.permission() == null || commandSender.hasPermission(color.permission()))
+                    result.add(color.names()[0]);
+            }
+            return result;
         }
         if (args[0].equalsIgnoreCase("setmap")) {
             if (!(commandSender instanceof  Player player)) return null;

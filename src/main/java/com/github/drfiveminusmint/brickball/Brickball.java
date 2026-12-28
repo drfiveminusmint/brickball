@@ -16,27 +16,39 @@ import com.github.drfiveminusmint.brickball.scheduling.matchmaking.Matchmaker;
 import com.github.drfiveminusmint.brickball.stats.FormatStats;
 import com.github.drfiveminusmint.brickball.stats.Leaderboard;
 import com.github.drfiveminusmint.brickball.ui.LobbyCreationMenu;
+import com.github.drfiveminusmint.brickball.util.BrickballColor;
 import com.github.drfiveminusmint.fiveUI.FiveUI;
 import com.github.drfiveminusmint.fiveUI.container.Page;
 import com.github.drfiveminusmint.fiveUI.element.LinkButton;
 import com.github.drfiveminusmint.fiveUI.element.StaticButton;
 import com.github.drfiveminusmint.fiveUI.util.ItemStackBuilder;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Objects;
 import java.util.logging.Level;
 
@@ -98,6 +110,9 @@ public final class Brickball extends JavaPlugin {
 
         // Load formats and stats
         loadFormats();
+
+        // Load custom BrickballColors
+        loadCustomColors();
 
         // Setup match and lobby worlds
         matchWorld = Bukkit.getWorld(getConfig().getString("world", "brickball"));
@@ -296,6 +311,34 @@ public final class Brickball extends JavaPlugin {
         }
     }
 
+    private void loadCustomColors() {
+        BrickballColor.clearCustomColors();
+        ConfigurationSection colorSection = getConfig().getConfigurationSection("customColors");
+        if (colorSection == null) return;
+        for (String path : colorSection.getValues(false).keySet()) {
+            ConfigurationSection sub = colorSection.getConfigurationSection(path);
+            if (sub == null) continue;
+            // make sure our trim material is defined properly
+            ArmorTrim trim = null;
+            TrimMaterial tm = getTrimMaterial(sub.getString("trimMaterial").toUpperCase());
+            TrimPattern tp = getTrimPattern(sub.getString("trimPattern").toUpperCase());
+            if (tp != null && tm != null)
+                trim = new ArmorTrim(tm, tp);
+            List<String> names = sub.getStringList("aliases");
+            names.addFirst(path);
+            BrickballColor.defineCustomColor(new BrickballColor(
+                    names.toArray(new String[0]), // wait does this work?? lol
+                    sub.getColor("armorColor", Color.SILVER),
+                    NamedTextColor.namedColor(sub.getInt("textColor", 7)),
+                    BukkitAdapter.adapt(Material.valueOf(sub.getString("frameBlock", "gray_stained_glass").toUpperCase()).createBlockData()).toBaseBlock(),
+                    BukkitAdapter.adapt(Material.valueOf(sub.getString("paneBlock", "gray_stained_glass_pane").toUpperCase()).createBlockData()).toBaseBlock(),
+                    Material.valueOf(sub.getString("displayItem", "stone").toUpperCase()),
+                    sub.getString("permission", null),
+                    trim
+            ));
+        }
+    }
+
     private void createMatchmakingUI() {
         // clear any pre-existing elements
         matchmakingUI.fillElement(null);
@@ -306,7 +349,11 @@ public final class Brickball extends JavaPlugin {
             if (!format.getDoMatchmaking()) continue;
             StaticButton button = new StaticButton(format.getUnselectedDisplayItem());
             button.setOnClick(((player, clickableElement, clickType) -> {
-                startPlayerQueue(player, format);
+                if (!startPlayerQueue(player, format)) {
+                    player.sendMessage(Component.text("You're already in a lobby or queue. Use ", NamedTextColor.RED)
+                            .append(Component.text("/brickball leave", NamedTextColor.AQUA).clickEvent(ClickEvent.runCommand("/brickball leave")))
+                            .append(Component.text(" first.", NamedTextColor.RED)));
+                }
                 player.closeInventory(InventoryCloseEvent.Reason.PLUGIN);
             }));
             matchmakingUI.setElement(i++, button);
@@ -330,5 +377,18 @@ public final class Brickball extends JavaPlugin {
             if (i >= leaderboardUI.getInventory().getSize())
                 break;
         }
+    }
+
+    // helper to decode trim materials
+    private TrimMaterial getTrimMaterial(String string) {
+        if (string == null) return null;
+        final Registry<TrimMaterial> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.TRIM_MATERIAL);
+        return registry.get(NamespacedKey.minecraft(string.toLowerCase()));
+    }
+
+    private TrimPattern getTrimPattern(String string) {
+        if (string == null) return null;
+        final Registry<TrimPattern> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.TRIM_PATTERN);
+        return registry.get(NamespacedKey.minecraft(string.toLowerCase()));
     }
 }
