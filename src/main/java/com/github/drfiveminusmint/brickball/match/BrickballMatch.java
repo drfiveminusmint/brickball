@@ -629,7 +629,7 @@ public class BrickballMatch implements ForwardingAudience {
         playSound(Sound.sound(Key.key("entity.warden.death"), Sound.Source.BLOCK, 10f, 1F));
         sendMessage(Component.text("[Brickball] ").color(NamedTextColor.DARK_RED)
                 .append(Component.text(teamNames[1-reboundTeam]).color(teamColors[1 - reboundTeam].textColor()))
-                .append(Component.text(" has displeased the BRICK. It transfers itself to ").color(NamedTextColor.DARK_RED))
+                .append(Component.text(" have displeased the BRICK. It transfers itself to ").color(NamedTextColor.DARK_RED))
                 .append(Component.text(teamNames[reboundTeam]).color(teamColors[reboundTeam].textColor()))
                 .append(Component.text("...").color(NamedTextColor.DARK_RED))
         );
