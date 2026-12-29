@@ -40,6 +40,7 @@ import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scoreboard.Criteria;
@@ -299,7 +300,10 @@ public class BrickballMatch implements ForwardingAudience {
                 brickSpawn.getBlock().getRelative(BlockFace.DOWN).setType(Material.STONE);
             brick.setGlowing(true);
         } else {
+            recievingPlayer.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, PotionEffect.INFINITE_DURATION, 0));
+            recievingPlayer.setGlowing(true);
             recievingPlayer.getInventory().addItem(new ItemStack(Material.BRICK, 1));
+            startShotClock();
         }
 
     }
