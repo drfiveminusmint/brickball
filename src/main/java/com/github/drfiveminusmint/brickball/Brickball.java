@@ -321,8 +321,8 @@ public final class Brickball extends JavaPlugin {
             if (sub == null) continue;
             // make sure our trim material is defined properly
             ArmorTrim trim = null;
-            TrimMaterial tm = getTrimMaterial(sub.getString("trimMaterial").toUpperCase());
-            TrimPattern tp = getTrimPattern(sub.getString("trimPattern").toUpperCase());
+            TrimMaterial tm = getTrimMaterial(sub.getString("trimMaterial"));
+            TrimPattern tp = getTrimPattern(sub.getString("trimPattern"));
             if (tp != null && tm != null)
                 trim = new ArmorTrim(tm, tp);
             List<String> names = sub.getStringList("aliases");
