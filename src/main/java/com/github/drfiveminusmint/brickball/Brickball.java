@@ -54,7 +54,7 @@ import java.util.logging.Level;
 
 public final class Brickball extends JavaPlugin {
     private static Brickball instance;
-    private static File templatesFolder, statsFolder;
+    private static File templatesFolder, statsFolder, logsFolder;
     private TemplateManager templateManager;
     private MatchManager matchManager;
     private LobbyList lobbyList;
@@ -68,14 +68,12 @@ public final class Brickball extends JavaPlugin {
     private Page mainUI, matchmakingUI, leaderboardUI;
     private boolean doBackgroundArenaGeneration = false;
 
-    public static Brickball getInstance() {
-        return instance;
-    }
+    public static Brickball getInstance() { return instance; }
 
-    public static File getTemplatesFolder() {
-        return templatesFolder;
-    }
-    public static File getStatsFolder() {return statsFolder;}
+    public static File getTemplatesFolder() { return templatesFolder; }
+    public static File getStatsFolder() { return statsFolder; }
+
+    public static File getLogsFolder() { return logsFolder; }
 
     public TemplateManager getTemplateManager() { return templateManager; }
 
@@ -93,6 +91,9 @@ public final class Brickball extends JavaPlugin {
         if (!templatesFolder.exists()) templatesFolder.mkdirs();
         statsFolder = new File(getDataFolder(), "stats");
         if (!statsFolder.exists()) statsFolder.mkdirs();
+        logsFolder = new File(getDataFolder(), "logs");
+        if (!logsFolder.exists()) logsFolder.mkdirs();
+
         // Save default formats if not present
         File formatsFolder = new File(getDataFolder(), "formats");
         if (!formatsFolder.exists()) {
@@ -327,8 +328,8 @@ public final class Brickball extends JavaPlugin {
             List<String> names = sub.getStringList("aliases");
             names.addFirst(path);
             BrickballColor.defineCustomColor(new BrickballColor(
-                    names.toArray(new String[0]), // wait does this work?? lol
-                    sub.getColor("armorColor", Color.SILVER),
+                    names.toArray(new String[0]),
+                    Color.fromRGB(Integer.valueOf(sub.getString("armorColor", "FFFFFF"), 16)), // i will use getColor when it gets less ass formatting
                     NamedTextColor.namedColor(sub.getInt("textColor", 7)),
                     BukkitAdapter.adapt(Material.valueOf(sub.getString("frameBlock", "gray_stained_glass").toUpperCase()).createBlockData()).toBaseBlock(),
                     BukkitAdapter.adapt(Material.valueOf(sub.getString("paneBlock", "gray_stained_glass_pane").toUpperCase()).createBlockData()).toBaseBlock(),
