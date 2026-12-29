@@ -481,9 +481,10 @@ public class BrickballMatch implements ForwardingAudience {
         meta.setColor(teamColors[team].bukkitColor());
         meta.setUnbreakable(true);
         ((ArmorMeta) meta).setTrim(teamColors[0].trim());
+        meta.addEnchant(Enchantment.BINDING_CURSE, 1, true);
+        meta.setEnchantmentGlintOverride(false);
         for (ItemStack armorPiece : inventory.getArmorContents()) {
             armorPiece.setItemMeta(meta);
-            armorPiece.addEnchantment(Enchantment.BINDING_CURSE, 1);
         }
         // setup weapons
         ItemStack sword = new ItemStack(Material.IRON_SWORD);
