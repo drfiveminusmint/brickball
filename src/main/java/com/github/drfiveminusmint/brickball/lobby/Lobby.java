@@ -45,7 +45,7 @@ public class Lobby implements ForwardingAudience {
     private boolean isPrivate;
     private @Nullable BrickballMatch activeMatch;
     private ArenaTemplate nextMap;
-    private final SettingsMenu settingsMenu;
+    private SettingsMenu settingsMenu;
 
     // Constructor
     // Automatically registers itself with the LobbyManager
@@ -348,7 +348,12 @@ public class Lobby implements ForwardingAudience {
         return teamColors[teamID];
     }
 
-    public void setHost(@Nullable Player newHost) { host = newHost; }
+    public void setHost(@Nullable Player newHost) {
+        host = newHost;
+        // reset settings menu
+        settingsMenu.destroy();
+        settingsMenu = new SettingsMenu(this);
+    }
     public @Nullable Player getHost() { return host; }
     public BrickballFormat getFormat() { return format; }
     public ArenaTemplate getNextMap() { return nextMap; }

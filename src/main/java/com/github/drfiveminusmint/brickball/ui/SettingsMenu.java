@@ -93,7 +93,7 @@ public class SettingsMenu {
             // so this ugly hack fix will have to do
             int numColors = 0;
             for (BrickballColor color : BrickballColor.allColors()) {
-                if (color.permission() != null && !linkedLobby.getHost().hasPermission(color.permission())) continue;
+                if (color.permission() != null && linkedLobby.getHost() != null && !linkedLobby.getHost().hasPermission(color.permission())) continue;
                 numColors++;
                 validColors.add(color);
                 itemStacks.add(new ItemStackBuilder(color.displayMaterial(), 1)
