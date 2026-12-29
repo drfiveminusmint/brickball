@@ -256,7 +256,7 @@ public class BrickballMatch implements ForwardingAudience {
                     reportScore(player);
                     if (matchScoreObjective.getScore(teamNames[i]).getScore() < settings.getInt(MatchSettings.Setting.POINTS_TO_WIN)) {
                         // if sports mode is enabled, give it to the other team
-                        startRound(true, settings.getBoolean(MatchSettings.Setting.SPORTS_MODE) ? BrickStart.values()[i+1 % 2] : BrickStart.NEUTRAL);
+                        startRound(true, settings.getBoolean(MatchSettings.Setting.SPORTS_MODE) ? BrickStart.values()[(i+1) % 2] : BrickStart.NEUTRAL);
                     } else {
                         endMatch();
                     }
