@@ -3,12 +3,14 @@ package com.github.drfiveminusmint.brickball.match;
 import com.github.drfiveminusmint.brickball.Brickball;
 import com.github.drfiveminusmint.brickball.arena.ArenaTemplate;
 import com.github.drfiveminusmint.brickball.arena.BrickballArena;
+import com.github.drfiveminusmint.brickball.arena.TemplateManager;
 import com.github.drfiveminusmint.brickball.events.event.MatchEndEvent;
 import com.github.drfiveminusmint.brickball.events.event.MatchStartEvent;
 import com.github.drfiveminusmint.brickball.lobby.Lobby;
 import com.github.drfiveminusmint.brickball.scheduling.TimerUpdateHelper;
 import com.github.drfiveminusmint.brickball.util.BrickballColor;
 import com.github.drfiveminusmint.brickball.util.Counter;
+import com.github.drfiveminusmint.brickball.util.MatchLogEntry;
 import io.papermc.paper.entity.LookAnchor;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.audience.ForwardingAudience;
@@ -50,10 +52,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.time.LocalDateTime;
+import java.util.*;
 import java.util.logging.Level;
 
 public class BrickballMatch implements ForwardingAudience {
@@ -74,6 +74,7 @@ public class BrickballMatch implements ForwardingAudience {
     private final HashSet<MatchRespawnTask> respawnTasks = new HashSet<>();
 
     private final Map<Player, Counter> kills = new HashMap<>(), deaths = new HashMap<>(), scores = new HashMap<>();
+    private final ArrayList<MatchLogEntry> log = new ArrayList<>();
 
     private static final Set<EntityType> CLEARING_ENTITIES = Set.of(EntityType.ITEM, EntityType.ARROW);
     private int timer, timeLimit, shotClock, shotClockMax;
@@ -390,6 +391,7 @@ public class BrickballMatch implements ForwardingAudience {
             returningLobby.returnPlayersToLobby();
         players.clear();
         leavers.clear();
+        log.clear();
         // Prevent a resource leak
         try {
             timeHelper.cancel();
@@ -409,6 +411,7 @@ public class BrickballMatch implements ForwardingAudience {
             returningLobby.returnPlayersToLobby();
         players.clear();
         leavers.clear();
+        log.clear();
         // reset scores
         matchScoreObjective.getScore(teamNames[0]).setScore(0);
         matchScoreObjective.getScore(teamNames[1]).setScore(0);
@@ -435,19 +438,26 @@ public class BrickballMatch implements ForwardingAudience {
         return null;
     }
 
-    public void reportDeath(Player dead) {
+    public void reportDeath(Player dead, DamageType type) {
         if (!state.equals(MatchState.RUNNING)) return;
         if (!deaths.containsKey(dead)) deaths.put(dead, new Counter());
         deaths.get(dead).increment();
+        // record death in the log
+        log.add(new MatchLogEntry(LocalDateTime.now(), MatchLogEntry.EventType.DEATH, dead, null));
         if (dead.getKiller() != null) {
             if (!kills.containsKey(dead.getKiller())) kills.put(dead.getKiller(), new Counter());
             kills.get(dead.getKiller()).increment();
+            // record kill in the log
+            log.add(new MatchLogEntry(LocalDateTime.now(), MatchLogEntry.EventType.KILL, dead.getKiller(), dead));
+            if (type == DamageType.ARROW)
+                log.add(new MatchLogEntry(LocalDateTime.now(), MatchLogEntry.EventType.RANGED_KILL, dead.getKiller(), dead));
         }
     }
 
     public void reportScore(Player scorer) {
         if (!scores.containsKey(scorer)) scores.put(scorer, new Counter());
         scores.get(scorer).increment();
+        log.add(new MatchLogEntry(LocalDateTime.now(), MatchLogEntry.EventType.SCORE, scorer, null));
     }
 
     public void reportLoadingProgress(int current, int max) {
@@ -480,7 +490,7 @@ public class BrickballMatch implements ForwardingAudience {
         LeatherArmorMeta meta = (LeatherArmorMeta) inventory.getBoots().getItemMeta();
         meta.setColor(teamColors[team].bukkitColor());
         meta.setUnbreakable(true);
-        ((ArmorMeta) meta).setTrim(teamColors[0].trim());
+        ((ArmorMeta) meta).setTrim(teamColors[team].trim());
         meta.addEnchant(Enchantment.BINDING_CURSE, 1, true);
         meta.setEnchantmentGlintOverride(false);
         for (ItemStack armorPiece : inventory.getArmorContents()) {
@@ -605,12 +615,14 @@ public class BrickballMatch implements ForwardingAudience {
         displayStats(players);
         pause(false);
         MatchResult result = new MatchResult(
+                returningLobby.getFormat(), Brickball.getInstance().getTemplateManager().findTemplate(arena.getTemplateID()),
                 teams[winningTeam],
                 matchScoreObjective.getScore(teamNames[winningTeam]).getScore(),
                 teams[1-winningTeam],
                 matchScoreObjective.getScore(teamNames[1-winningTeam]).getScore(),
                 leavers,
-                kills, deaths, scores);
+                kills, deaths, scores,
+                log);
         // Report Results
         MatchEndEvent event = new MatchEndEvent(this, returningLobby.getFormat(), result);
         Bukkit.getPluginManager().callEvent(event);
@@ -641,6 +653,8 @@ public class BrickballMatch implements ForwardingAudience {
         startRound(false, BrickStart.values()[reboundTeam]); //don't refill arrows on turnovers
         losingPlayer.setRespawnLocation(savedRespawnLocation, true);
         losingPlayer.teleport(savedRespawnLocation);
+        // log turnover
+        log.add(new MatchLogEntry(LocalDateTime.now(), MatchLogEntry.EventType.TURNOVER, losingPlayer, null));
     }
 
     @Override

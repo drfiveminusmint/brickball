@@ -19,7 +19,7 @@ import java.util.logging.Level;
 
 public class BrickballFormat implements Comparable<BrickballFormat> {
     private final String name;
-    private final boolean isRated, doMatchmaking;
+    private final boolean isRated, doMatchmaking, doLogging;
     private final int minPlayersPerTeam, maxPlayersPerTeam, weight;
     private final MatchSettings settings;
     private final List<ArenaTemplate> validMaps;
@@ -35,6 +35,7 @@ public class BrickballFormat implements Comparable<BrickballFormat> {
         this.weight = section.getInt("weight", Integer.MAX_VALUE);
         this.isRated = section.getBoolean("isRated", false);
         this.doMatchmaking = section.getBoolean("doMatchmaking", false);
+        this.doLogging = section.getBoolean("doLogging", false);
         // if there is no such section, this will return a clone of the default settings
         this.settings = new MatchSettings(section.getConfigurationSection("overrideSettings"));
         // an empty map list indicates all maps are allowed
@@ -67,6 +68,7 @@ public class BrickballFormat implements Comparable<BrickballFormat> {
     public boolean getIsRated() { return isRated; }
 
     public boolean getDoMatchmaking() { return doMatchmaking; }
+    public boolean getDoLogging() { return doLogging; }
 
     public int getMinPlayersPerTeam() { return minPlayersPerTeam; }
     public int getMaxPlayersPerTeam() { return maxPlayersPerTeam; }
